@@ -1,50 +1,10 @@
-"""Работа со структурой таблицы: пустые строки и границы (правила E1, T1)."""
-
-from collections.abc import Collection
+"""Работа со структурой таблицы: границы таблицы (правило T1)."""
 
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .config import COLUMN_LETTERS, HEADER_ROW
-from .helpers import format_rows, is_empty
+from .config import HEADER_ROW
+from .helpers import is_empty
 from .models import Issue
-
-
-def find_empty_rows(
-    sheet: Worksheet, exclude_rows: Collection[int] = ()
-) -> list[int]:
-    """Возвращает номера строк, в которых все ячейки A–M пустые (правило E1).
-
-    Строки из ``exclude_rows`` (например, затронутые объединёнными ячейками)
-    не считаются пустыми и не удаляются.
-    """
-    excluded = set(exclude_rows)
-    empty_rows: list[int] = []
-    for row in range(HEADER_ROW + 1, sheet.max_row + 1):
-        if row in excluded:
-            continue
-        values = [sheet[f"{letter}{row}"].value for letter in COLUMN_LETTERS]
-        if all(is_empty(value) for value in values):
-            empty_rows.append(row)
-    return empty_rows
-
-
-def remove_empty_rows(
-    sheet: Worksheet, exclude_rows: Collection[int] = ()
-) -> tuple[list[int], str | None]:
-    """Удаляет пустые строки и возвращает их исходные номера.
-
-    Возвращает (номера строк, сообщение для вывода или None).
-    """
-    empty_rows = find_empty_rows(sheet, exclude_rows)
-    if not empty_rows:
-        return [], None
-
-    # Удаляем снизу вверх, чтобы не сбивать нумерацию оставшихся строк.
-    for row in reversed(empty_rows):
-        sheet.delete_rows(row, 1)
-
-    message = f"Удалены пустые строки: {format_rows(empty_rows)}"
-    return empty_rows, message
 
 
 def determine_bounds(sheet: Worksheet) -> tuple[int, int] | None:

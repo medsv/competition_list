@@ -22,12 +22,14 @@ class UnitCheckResult:
 
 
 class UnitsRegistry:
-    """Справочник единиц измерения из CSV (код; каноническая форма; синонимы)."""
+    """Справочник единиц измерения из CSV (код; каноническая форма; синонимы; тип)."""
 
     def __init__(self, path: Path | str = UNITS_CSV_PATH) -> None:
         self._path = Path(path)
         # нормализованное написание -> каноническая форма
         self._lookup: dict[str, str] = {}
+        # каноническая форма -> ожидаемый тип данных (int/float)
+        self._types: dict[str, str] = {}
         self._load()
 
     def _load(self) -> None:
@@ -37,6 +39,9 @@ class UnitsRegistry:
                 canonical = (row.get("Каноническая форма") or "").strip()
                 if not canonical:
                     continue
+                data_type = (row.get("Тип данных") or "").strip().lower()
+                if data_type in {"int", "float"}:
+                    self._types[normalize(canonical)] = data_type
                 self._lookup.setdefault(normalize(canonical), canonical)
                 synonyms = row.get("Допустимые синонимы") or ""
                 for synonym in synonyms.split(","):
@@ -62,3 +67,17 @@ class UnitsRegistry:
         if normalize(canonical) == key:
             return UnitCheckResult(STATUS_OK, canonical, raw)
         return UnitCheckResult(STATUS_FIXED, canonical, raw)
+
+    def expected_type(self, value: object) -> str | None:
+        """Возвращает ожидаемый тип данных (int/float) для единицы измерения.
+
+        Для неизвестных единиц измерения возвращает None — тогда тип «Кол-во»
+        не проверяется.
+        """
+        raw = "" if value is None else str(value).strip()
+        if not raw:
+            return None
+        canonical = self._lookup.get(normalize(raw))
+        if canonical is None:
+            return None
+        return self._types.get(normalize(canonical))

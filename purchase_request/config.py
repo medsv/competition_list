@@ -1,5 +1,6 @@
 """Константы формата заявки: колонки, границы таблицы, пути к ресурсам."""
 
+import re
 from pathlib import Path
 
 from .helpers import normalize
@@ -65,10 +66,26 @@ COLUMNS: dict[str, dict[str, object]] = {
 }
 
 # Обязательные поля позиции (проверка P1).
-POSITION_REQUIRED_COLUMNS = ["A", "B", "C", "D", "I", "J", "L", "M"]
+# Дата поставки (L) обязательной не является — см. правило DATE.
+POSITION_REQUIRED_COLUMNS = ["A", "B", "C", "D", "I", "J", "M"]
 
 # Колонки, допустимые к заполнению в Заголовке (проверка H1).
 HEADER_ALLOWED_COLUMNS = {"E", "K"}
 
 # Связка полей для поиска дубликатов позиций.
 DUPLICATE_KEY_COLUMNS = ["B", "C", "D", "E", "F", "G", "H"]
+
+# Колонки для новых построчных проверок позиции.
+ID_COL = "A"
+CODE_COL = "G"
+QTY_COL = "J"
+DATE_COL = "L"
+REQUEST_NUMBER_COL = "M"
+
+# Допустимый формат ID (правило ID_FMT).
+ID_PATTERN = re.compile(
+    r"^[А-Яа-я]{1,10}(?:\d{0,3})?(?:_)?(?:\d{3,6})(?:\.\d{1,3})?$"
+)
+
+# Допустимые форматы даты поставки (правило DATE_FMT).
+DATE_FORMATS = ("%d.%m.%y", "%d.%m.%Y")
