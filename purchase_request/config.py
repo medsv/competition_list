@@ -18,6 +18,12 @@ FIRST_COL = "A"
 LAST_COL = "M"
 COLUMN_LETTERS = [chr(code) for code in range(ord("A"), ord("M") + 1)]
 
+# Правило определения границы таблицы (T1).
+# Строка считается заполненной, если обе ячейки из BOUNDARY_COLUMNS не пустые.
+# Граница — заполненная строка, за которой идут BOUNDARY_GAP пустых строк.
+BOUNDARY_COLUMNS = ("A", "E")
+BOUNDARY_GAP = 3
+
 # Столбец ошибок.
 ERRORS_COL = "N"
 ERRORS_HEADER = "Ошибки"
@@ -67,7 +73,7 @@ COLUMNS: dict[str, dict[str, object]] = {
 
 # Обязательные поля позиции (проверка P1).
 # Дата поставки (L) обязательной не является — см. правило DATE.
-POSITION_REQUIRED_COLUMNS = ["A", "B", "C", "D", "I", "J", "M"]
+POSITION_REQUIRED_COLUMNS = ["A", "B", "C", "D", "E", "I", "J", "M"]
 
 # Колонки, допустимые к заполнению в Заголовке (проверка H1).
 HEADER_ALLOWED_COLUMNS = {"E", "K"}

@@ -14,9 +14,11 @@ def check_request_numbers(
     """Правила для колонки M «ЗЗ в 1Ф».
 
     - REQ_NUM: номер должен состоять только из цифр;
-    - REQ_NUM_DIFF: номер должен быть одинаковым во всех строках. Ошибка
-      выдаётся для строк, значение которых отличается от эталона (первое
-      непустое значение).
+    - REQ_NUM_DIFF: номер должен быть одинаковым во всех строках. Эталон —
+      номер с максимальным количеством упоминаний среди заполненных строк
+      позиций (при равной частоте — номер с самым ранним первым вхождением
+      сверху вниз). Ошибка выдаётся только для строк, значение которых
+      отличается от эталона.
     """
     issues: list[Issue] = []
     filled: list[tuple[int, str]] = []
@@ -42,7 +44,14 @@ def check_request_numbers(
                 )
             )
 
-    reference = filled[0][1]
+    counts: dict[str, int] = {}
+    first_seen: dict[str, int] = {}
+    for index, (_, text) in enumerate(filled):
+        counts[text] = counts.get(text, 0) + 1
+        first_seen.setdefault(text, index)
+
+    reference = max(counts, key=lambda value: (counts[value], -first_seen[value]))
+
     for row, text in filled:
         if text != reference:
             issues.append(

@@ -19,7 +19,7 @@ from .checks_quantity import check_quantities
 from .checks_request_number import check_request_numbers
 from .checks_unique import check_duplicate_positions, check_unique_ids
 from .checks_units import check_units
-from .classification import classify_rows, check_positions_exist
+from .classification import classify_rows, check_other_rows, check_positions_exist
 from .config import HEADER_ROW, UNITS_CSV_PATH
 from .file_checks import check_file
 from .format_checks import check_format
@@ -143,16 +143,27 @@ def verify(
     # Строки с объединёнными ячейками не считаем пустыми.
     empty_issues = check_empty_rows(sheet, bounds, exclude_rows=merged)
 
-    # Классификация строк и правило R3.
+    # Классификация строк (R1–R3) и правило R4.
     rows = classify_rows(sheet, bounds)
-    r3_issues = check_positions_exist(rows)
+    r3_issues = check_other_rows(sheet, rows)
+    r4_issues = check_positions_exist(rows)
 
-    # Ошибки пустых строк не останавливают проверку — они попадут в столбец N.
+    # Ошибки пустых строк и строк «Прочее» не останавливают проверку — они
+    # попадут в столбец N.
     report.extend(empty_issues)
+    report.extend(r3_issues)
 
-    # R3 (нет позиций) — критическая ошибка, работа останавливается.
-    if r3_issues:
-        report.extend(r3_issues)
+    # R4 (нет позиций) — критическая ошибка. Перед остановкой ошибки типа 2
+    # (E1, R3) записываются в столбец N, и файл сохраняется.
+    if r4_issues:
+        report.extend(r4_issues)
+        errors_column.clear(sheet, last_row)
+        grouped = report.rows_issues()
+        if grouped:
+            errors_column.write(sheet, grouped, last_row)
+        result.output_path = _save(workbook, source, out_dir)
+        result.saved = True
+        logger.info("Результат сохранён: %s", result.output_path)
         _log_issues(logger, report)
         _print_report(logger, report)
         return result

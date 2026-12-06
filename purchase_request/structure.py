@@ -2,27 +2,60 @@
 
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .config import HEADER_ROW
+from .config import BOUNDARY_COLUMNS, BOUNDARY_GAP, HEADER_ROW
 from .helpers import is_empty
 from .models import Issue
+
+
+def _is_filled_row(sheet: Worksheet, row: int) -> bool:
+    """Строка «заполнена», если обе ячейки BOUNDARY_COLUMNS не пустые."""
+    return all(
+        not is_empty(sheet[f"{letter}{row}"].value) for letter in BOUNDARY_COLUMNS
+    )
+
+
+def _is_empty_row(sheet: Worksheet, row: int) -> bool:
+    """Строка «пустая», если обе ячейки BOUNDARY_COLUMNS пустые.
+
+    Строки за пределами sheet.max_row openpyxl возвращает как None,
+    поэтому они также считаются пустыми.
+    """
+    return all(
+        is_empty(sheet[f"{letter}{row}"].value) for letter in BOUNDARY_COLUMNS
+    )
+
+
+def _has_empty_gap(sheet: Worksheet, row: int) -> bool:
+    """True, если BOUNDARY_GAP следующих строк (после row) пустые."""
+    return all(_is_empty_row(sheet, row + offset) for offset in range(1, BOUNDARY_GAP + 1))
 
 
 def determine_bounds(sheet: Worksheet) -> tuple[int, int] | None:
     """Определяет первую и последнюю строки таблицы (правило T1).
 
-    Последняя строка — последняя, где хотя бы A или E не пустые.
+    Лист просматривается сверху вниз от HEADER_ROW + 1 с ранним выходом.
+
+    Граница таблицы — первая строка, для которой одновременно:
+    - ячейки A и E не пустые;
+    - следующие BOUNDARY_GAP строк имеют пустые A и E.
+
+    Если встретились BOUNDARY_GAP подряд пустых строк, а граница ещё не
+    найдена, таблица закончилась (пустая таблица) — просмотр прекращается.
+
     Возвращает (первая, последняя) или None, если таблица пустая.
     """
-    last_row = HEADER_ROW
-    for row in range(HEADER_ROW + 1, sheet.max_row + 1):
-        a_value = sheet[f"A{row}"].value
-        e_value = sheet[f"E{row}"].value
-        if not (is_empty(a_value) and is_empty(e_value)):
-            last_row = row
+    first_row = HEADER_ROW + 1
+    row = first_row
+    while row <= sheet.max_row:
+        if _is_filled_row(sheet, row):
+            if _has_empty_gap(sheet, row):
+                return first_row, row
+        elif _is_empty_row(sheet, row) and _has_empty_gap(sheet, row - 1):
+            # BOUNDARY_GAP подряд пустых строк -> таблица закончилась.
+            return None
+        row += 1
 
-    if last_row <= HEADER_ROW:
-        return None
-    return HEADER_ROW + 1, last_row
+    return None
 
 
 def check_bounds(bounds: tuple[int, int] | None) -> list[Issue]:
