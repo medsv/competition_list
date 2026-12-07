@@ -14,3 +14,4 @@ venv/
 # Служебные артефакты тестовых данных (резервные копии и lock-файлы Excel)
 purchase_request/tests/data/*_back_*.xlsx
 purchase_request/tests/data/.~lock.*
+purchase_request/tests/data/Шаблон_Фрагмент_заявка_Шаблон_в 1ф_v2.xlsx
